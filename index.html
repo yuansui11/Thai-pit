@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>个税试算 · PIT Calculator</title>
+<meta name="theme-color" content="#12674F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="个税试算">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312674F'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3E%E0%B8%BF%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312674F'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3E%E0%B8%BF%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#F4F3EE; --paper:#FFFFFF; --ink:#1C201C; --muted:#71756E;
+    --line:#E4E3DB; --line-strong:#D3D2C8;
+    --brand:#12674F; --brand-soft:#E7F1EC; --brand-ink:#0C4835;
+    --amber:#A56A12; --amber-soft:#F6EEDD;
+    --radius:10px;
+    --mono:"SF Mono","JetBrains Mono","Roboto Mono",ui-monospace,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
+
+  header{border-bottom:1px solid var(--line-strong);padding-bottom:18px;margin-bottom:24px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);font-weight:600}
+  h1{font-size:26px;font-weight:650;margin:6px 0 2px;letter-spacing:-.01em}
+  h1 .en{font-weight:450;color:var(--muted);font-size:19px}
+  .sub{font-size:13.5px;color:var(--muted)}
+  .yearpill{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:12px;background:var(--brand-soft);color:var(--brand-ink);padding:3px 9px;border-radius:6px}
+
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
+  .sec{padding:16px 18px;border-bottom:1px solid var(--line)}
+  .sec:last-child{border-bottom:none}
+  .sec-h{display:flex;align-items:baseline;gap:8px;margin:0 0 4px}
+  .sec-h .cn{font-size:14px;font-weight:600}
+  .sec-h .en{font-size:12px;color:var(--muted)}
+  .sec-note{font-size:12px;color:var(--muted);margin:0 0 12px}
+
+  .row{padding:11px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:none}
+  .row-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .lbl{font-size:14px;font-weight:500}
+  .lbl .en{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
+  .desc{font-size:11.5px;color:var(--muted);margin-top:3px;max-width:52ch}
+
+  input[type=number]{width:130px;font-family:var(--mono);font-size:14px;text-align:right;
+    padding:7px 10px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink)}
+  input[type=number]:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  input.locked{background:#F4F4F0;color:var(--muted);border-style:dashed}
+  .unit{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px}
+  .chk{display:flex;align-items:center;gap:8px}
+  .chk input{width:18px;height:18px;accent-color:var(--brand)}
+  .mini{width:66px !important}
+
+  details.more{border-top:1px solid var(--line)}
+  details.more>summary{list-style:none;cursor:pointer;padding:13px 18px;font-size:13px;font-weight:600;color:var(--brand);
+    display:flex;align-items:center;gap:6px}
+  details.more>summary::-webkit-details-marker{display:none}
+  details.more>summary::after{content:"＋";margin-left:auto;font-family:var(--mono)}
+  details.more[open]>summary::after{content:"－"}
+
+  /* result */
+  .result{position:sticky;top:16px}
+  .r-head{padding:16px 18px;background:var(--brand);border-radius:var(--radius) var(--radius) 0 0;color:#fff}
+  .r-head .k{font-size:12px;opacity:.85}
+  .r-tax{font-family:var(--mono);font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin-top:2px}
+  .r-tax .cur{font-size:20px;opacity:.8;margin-right:2px}
+  .r-body{padding:6px 18px 4px}
+  .stat{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .stat:last-child{border-bottom:none}
+  .stat .k{color:var(--muted)}
+  .stat .k .en{font-size:11px}
+  .stat .v{font-family:var(--mono);font-weight:500}
+  .tag{font-family:var(--mono);font-size:12px;background:var(--amber-soft);color:var(--amber);padding:2px 7px;border-radius:5px}
+
+  .bars{padding:12px 18px 18px}
+  .bars-h{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .bar{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  .seg{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10.5px;min-width:20px}
+  .legend{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+  .lg{display:flex;align-items:center;gap:8px;font-size:11.5px}
+  .sw{width:11px;height:11px;border-radius:3px;flex:none}
+  .lg .rng{font-family:var(--mono);color:var(--muted)}
+  .lg .amt{font-family:var(--mono);margin-left:auto}
+
+  .disclaimer{font-size:11.5px;color:var(--muted);margin-top:18px;padding:12px 14px;background:#fff;
+    border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:0 8px 8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">GAMBOL (Thailand) · HR</div>
+    <h1>个人所得税试算 <span class="en">Personal Income Tax Calculator</span></h1>
+    <div class="sub">泰国雇员自助计算 · Thailand — employee self-service estimate</div>
+    <span class="yearpill">税年 Tax year 2568 / 2025</span>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: inputs -->
+    <div class="panel">
+
+      <!-- income -->
+      <div class="sec">
+        <div class="sec-h"><span class="cn">收入</span><span class="en">Income</span></div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">月薪 <span class="en">Monthly salary</span></div>
+            <div><input type="number" id="salary" value="50000" min="0"><span class="unit">฿/月</span></div>
+          </div>
+          <div class="desc">税前月薪,含基本工资与固定津贴。Pre-tax monthly salary incl. fixed allowances.</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">年终奖金 <span class="en">Annual bonus</span></div>
+            <div><input type="number" id="bonus" value="0" min="0"><span class="unit">฿/年</span></div>
+          </div>
+          <div class="desc">全年一次性奖金,并入年收入计税。Yearly lump-sum bonus, added to annual income.</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">其他年收入 <span class="en">Other annual income</span></div>
+            <div><input type="number" id="other" value="0" min="0"><span class="unit">฿/年</span></div>
+          </div>
+          <div class="desc">加班费、提成等其他计税收入。Overtime, commission and other taxable income.</div>
+        </div>
+      </div>
+
+      <!-- standard -->
+      <div class="sec">
+        <div class="sec-h"><span class="cn">基础扣除</span><span class="en">Standard — automatic</span></div>
+        <p class="sec-note">系统按规则自动计算,无需填写。Calculated automatically.</p>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">费用扣除 <span class="en">Expense deduction</span></div>
+            <div><input type="number" id="expense" class="locked" readonly><span class="unit">฿</span></div>
+          </div>
+          <div class="desc">工资类按 50% 扣除,上限 100,000 铢。50% of salary income, capped at ฿100,000.</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">个人免税额 <span class="en">Personal allowance</span></div>
+            <div><input type="number" class="locked" value="60000" readonly><span class="unit">฿</span></div>
+          </div>
+          <div class="desc">每位纳税人固定 60,000 铢。Fixed ฿60,000 per taxpayer.</div>
+        </div>
+      </div>
+
+      <!-- family -->
+      <div class="sec">
+        <div class="sec-h"><span class="cn">家庭</span><span class="en">Family</span></div>
+
+        <div class="row">
+          <div class="row-top">
+            <label class="chk lbl"><input type="checkbox" id="spouse">配偶(无收入) <span class="en">Spouse — no income</span></label>
+            <span class="unit">฿60,000</span>
+          </div>
+          <div class="desc">配偶当年无收入,可减 60,000 铢。฿60,000 if spouse has no assessable income.</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">子女 <span class="en">Children · ฿30,000 each</span></div>
+            <div><input type="number" id="child30" class="mini" value="0" min="0"><span class="unit">人</span></div>
+          </div>
+          <div class="desc">每名受扶养子女(未满 25 岁在学等),每人 30,000 铢。Per dependent child (under 25 / studying).</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">子女(第2胎+) <span class="en">2nd+ child · ฿60,000 each</span></div>
+            <div><input type="number" id="child60" class="mini" value="0" min="0"><span class="unit">人</span></div>
+          </div>
+          <div class="desc">2018 年起出生的第二个及以后亲生子女,每人 60,000 铢(不含上一行)。2nd+ child born 2018 onward.</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">供养父母 <span class="en">Parent care · ฿30,000 each</span></div>
+            <div><input type="number" id="parents" class="mini" value="0" min="0" max="4"><span class="unit">人</span></div>
+          </div>
+          <div class="desc">满 60 岁、居住泰国的父母/配偶父母,每人 30,000 铢,最多 4 人。Age 60+, living in Thailand, max 4.</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">残障受扶养人 <span class="en">Disabled dependent · ฿60,000</span></div>
+            <div><input type="number" id="disabled" class="mini" value="0" min="0"><span class="unit">人</span></div>
+          </div>
+          <div class="desc">供养的残障或无行为能力者,每人 60,000 铢。฿60,000 per disabled/incapacitated dependent.</div>
+        </div>
+
+        <div class="row">
+          <div class="row-top">
+            <div class="lbl">产检与生育 <span class="en">Antenatal &amp; birth</span></div>
+            <div><input type="number" id="maternity" value="0" min="0"><span class="unit">฿</span></div>
+          </div>
+          <div class="desc">实付金额,每胎上限 60,000 铢。Amount paid, capped at ฿60,000 per pregnancy.</div>
+        </div>
+      </div>
+
+      <!-- advanced -->
+      <details class="more">
+        <summary>保险 · 退休 · 住房等更多抵扣　Insurance · Retirement · Housing</summary>
+        <div class="sec" style="border-top:1px solid var(--line)">
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">人寿保险 <span class="en">Life insurance</span></div>
+              <div><input type="number" id="life" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">本人人寿保险实付,上限 100,000 铢。Own life insurance, capped at ฿100,000.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">健康保险 <span class="en">Health insurance</span></div>
+              <div><input type="number" id="health" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">本人健康险上限 25,000 铢,且与人寿险合计不超过 100,000 铢。Own health max ฿25,000; combined with life ≤ ฿100,000.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">父母健康险 <span class="en">Parents' health insurance</span></div>
+              <div><input type="number" id="parentHealth" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">为满 60 岁父母支付的健康险,上限 15,000 铢。Health insurance for parents 60+, capped ฿15,000.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">退休类合计 <span class="en">Provident / RMF / pension</span></div>
+              <div><input type="number" id="retire" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">公积金、RMF、养老年金险、国家储蓄基金等合计,上限 500,000 铢(且各有 15%/30% 收入比例限制)。Combined retirement funds, capped ฿500,000.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">Thai ESG 基金 <span class="en">Thai ESG fund</span></div>
+              <div><input type="number" id="esg" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">投资泰国 ESG 基金,上限收入的 30% 且不超过 300,000 铢。Up to 30% of income, max ฿300,000.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">房贷利息 <span class="en">Mortgage interest</span></div>
+              <div><input type="number" id="mortgage" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">自住房贷款利息实付,上限 100,000 铢。Home loan interest paid, capped ฿100,000.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">社保(SSF) <span class="en">Social Security Fund</span></div>
+              <div><input type="number" id="ssf" value="9000" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">按工资单实缴,雇员通常每年上限约 9,000 铢。Per payslip; employee usually max ฿9,000/yr.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">捐赠 <span class="en">Donations</span></div>
+              <div><input type="number" id="donation" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">合格捐赠,上限为其余抵扣后净所得的 10%。Qualified donations, capped at 10% of income after other deductions.</div>
+          </div>
+
+          <div class="row">
+            <div class="row-top">
+              <div class="lbl">其他 / 刺激类 <span class="en">Other / stimulus</span></div>
+              <div><input type="number" id="stimulus" value="0" min="0"><span class="unit">฿</span></div>
+            </div>
+            <div class="desc">如 Easy E-Receipt 购物、国内旅游、艺术品等,额度与窗口逐年调整。E.g. Easy E-Receipt, tours — changes yearly.</div>
+          </div>
+
+        </div>
+      </details>
+    </div>
+
+    <!-- RIGHT: result -->
+    <div>
+      <div class="result panel">
+        <div class="r-head">
+          <div class="k">全年应纳税 · Annual income tax</div>
+          <div class="r-tax"><span class="cur">฿</span><span id="rTax">0</span></div>
+        </div>
+        <div class="r-body">
+          <div class="stat"><span class="k">每月预扣(约)<span class="en"> · Monthly (approx.)</span></span><span class="v">฿<span id="rMonthly">0</span></span></div>
+          <div class="stat"><span class="k">实际税率<span class="en"> · Effective rate</span></span><span class="v" id="rEff">0%</span></div>
+          <div class="stat"><span class="k">边际税率<span class="en"> · Marginal rate</span></span><span class="tag" id="rMarg">0%</span></div>
+          <div class="stat"><span class="k">全年收入<span class="en"> · Gross income</span></span><span class="v">฿<span id="rGross">0</span></span></div>
+          <div class="stat"><span class="k">抵扣合计<span class="en"> · Total deductions</span></span><span class="v">฿<span id="rDed">0</span></span></div>
+          <div class="stat"><span class="k">应税净所得<span class="en"> · Net taxable</span></span><span class="v">฿<span id="rNet">0</span></span></div>
+        </div>
+        <div class="bars">
+          <div class="bars-h">税级分布 · How your income fills each bracket</div>
+          <div class="bar" id="bar"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        结果为估算,仅供参考;实际以泰国税务局规定及公司薪资核算为准。刺激类抵扣每年调整。<br>
+        Estimate only. Actual tax follows the Revenue Department and company payroll. Stimulus items change yearly.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const CONFIG = {
+  brackets:[
+    {upTo:150000, rate:0.00}, {upTo:300000, rate:0.05}, {upTo:500000, rate:0.10},
+    {upTo:750000, rate:0.15}, {upTo:1000000,rate:0.20}, {upTo:2000000,rate:0.25},
+    {upTo:5000000,rate:0.30}, {upTo:Infinity,rate:0.35}
+  ],
+  colors:['#DDE6E0','#C4DDD0','#9FCBB6','#6FB499','#3F9678','#22795E','#146149','#0C4835'],
+  expenseRate:0.5, expenseCap:100000, personal:60000, spouse:60000,
+  child30:30000, child60:60000, parent:30000, parentMax:4, disabled:60000,
+  maternityCap:60000, insuranceCap:100000, healthSubCap:25000,
+  parentHealthCap:15000, retireCap:500000, esgCap:300000, mortgageCap:100000
+};
+const $ = id => document.getElementById(id);
+const num = id => Math.max(0, parseFloat($(id).value) || 0);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+
+function progressive(net){
+  let tax=0, lower=0, marginal=0;
+  const rows=[];
+  for(const b of CONFIG.brackets){
+    if(net>lower){
+      const amt = Math.min(net, b.upTo) - lower;
+      tax += amt*b.rate;
+      marginal = b.rate;
+      rows.push({rate:b.rate, from:lower, to:b.upTo, amt, tax:amt*b.rate});
+    }
+    lower = b.upTo;
+    if(net<=lower) break;
+  }
+  return {tax, marginal, rows};
+}
+
+function calc(){
+  const income = num('salary')*12 + num('bonus') + num('other');
+  const expense = Math.min(income*CONFIG.expenseRate, CONFIG.expenseCap);
+  $('expense').value = Math.round(expense);
+
+  // allowances
+  let a = CONFIG.personal;
+  if($('spouse').checked) a += CONFIG.spouse;
+  a += num('child30')*CONFIG.child30;
+  a += num('child60')*CONFIG.child60;
+  a += Math.min(num('parents'), CONFIG.parentMax)*CONFIG.parent;
+  a += num('disabled')*CONFIG.disabled;
+  a += Math.min(num('maternity'), CONFIG.maternityCap);
+
+  const health = Math.min(num('health'), CONFIG.healthSubCap);
+  a += Math.min(num('life')+health, CONFIG.insuranceCap);
+  a += Math.min(num('parentHealth'), CONFIG.parentHealthCap);
+  a += Math.min(num('retire'), CONFIG.retireCap);
+  a += Math.min(num('esg'), Math.min(income*0.30, CONFIG.esgCap));
+  a += Math.min(num('mortgage'), CONFIG.mortgageCap);
+  a += num('ssf');
+  a += num('stimulus');
+
+  // donation capped at 10% of income after other deductions
+  const preDon = Math.max(0, income - expense - a);
+  a += Math.min(num('donation'), preDon*0.10);
+
+  const totalDed = expense + a;
+  const net = Math.max(0, income - totalDed);
+  const {tax, marginal, rows} = progressive(net);
+  const eff = income>0 ? tax/income*100 : 0;
+
+  $('rTax').textContent = fmt(tax);
+  $('rMonthly').textContent = fmt(tax/12);
+  $('rEff').textContent = eff.toFixed(2)+'%';
+  $('rMarg').textContent = Math.round(marginal*100)+'%';
+  $('rGross').textContent = fmt(income);
+  $('rDed').textContent = fmt(totalDed);
+  $('rNet').textContent = fmt(net);
+
+  renderBars(rows, net);
+}
+
+function renderBars(rows, net){
+  const bar=$('bar'), legend=$('legend');
+  bar.innerHTML=''; legend.innerHTML='';
+  if(net<=0){ bar.innerHTML='<div class="seg" style="flex:1;background:#F1F1EC;color:#9a9a94">无应税所得 · no taxable income</div>'; return; }
+  rows.forEach(r=>{
+    const i = CONFIG.brackets.findIndex(b=>b.rate===r.rate);
+    const c = CONFIG.colors[i];
+    const dark = r.rate>=0.15;
+    const seg=document.createElement('div');
+    seg.className='seg';
+    seg.style.flex = r.amt;
+    seg.style.background = c;
+    seg.style.color = dark ? '#fff' : 'var(--brand-ink)';
+    seg.textContent = Math.round(r.rate*100)+'%';
+    bar.appendChild(seg);
+
+    const to = r.to===Infinity ? '5,000,000+' : fmt(r.to);
+    const lg=document.createElement('div');
+    lg.className='lg';
+    lg.innerHTML = `<span class="sw" style="background:${c}"></span>`+
+      `<span class="rng">${fmt(r.from)}–${to} · ${Math.round(r.rate*100)}%</span>`+
+      `<span class="amt">฿${fmt(r.tax)}</span>`;
+    legend.appendChild(lg);
+  });
+}
+
+document.querySelectorAll('input').forEach(el=>{
+  el.addEventListener('input', calc);
+  el.addEventListener('change', calc);
+});
+calc();
+</script>
+</body>
+</html>
