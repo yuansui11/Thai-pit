@@ -116,7 +116,7 @@
         <div class="row">
           <div class="row-top">
             <div class="lbl">月薪 <span class="en">Monthly salary</span></div>
-            <div><input type="number" id="salary" value="50000" min="0"><span class="unit">฿/月</span></div>
+            <div><input type="number" id="salary" value="0" min="0"><span class="unit">฿/月</span></div>
           </div>
           <div class="desc">税前月薪,含基本工资与固定津贴。Pre-tax monthly salary incl. fixed allowances.</div>
         </div>
@@ -269,9 +269,9 @@
           <div class="row">
             <div class="row-top">
               <div class="lbl">社保(SSF) <span class="en">Social Security Fund</span></div>
-              <div><input type="number" id="ssf" value="9000" min="0"><span class="unit">฿</span></div>
+              <div><input type="number" id="ssf" class="locked" readonly><span class="unit">฿</span></div>
             </div>
-            <div class="desc">按工资单实缴,雇员通常每年上限约 9,000 铢。Per payslip; employee usually max ฿9,000/yr.</div>
+            <div class="desc">按月薪 5% 自动计算,每月上限 875 铢(2569 税年起计费基数封顶 17,500)。Auto: 5% of monthly salary, capped at ฿875/mo (฿10,500/yr).</div>
           </div>
 
           <div class="row">
@@ -333,7 +333,7 @@ const CONFIG = {
     {upTo:5000000,rate:0.30}, {upTo:Infinity,rate:0.35}
   ],
   colors:['#DDE6E0','#C4DDD0','#9FCBB6','#6FB499','#3F9678','#22795E','#146149','#0C4835'],
-  expenseRate:0.5, expenseCap:100000, personal:60000, spouse:60000,
+  expenseRate:0.5, expenseCap:100000, ssfRate:0.05, ssfMonthlyCap:875, personal:60000, spouse:60000,
   child30:30000, child60:60000, parent:30000, parentMax:4, disabled:60000,
   maternityCap:60000, insuranceCap:100000, healthSubCap:25000,
   parentHealthCap:15000, retireCap:500000, esgCap:300000, mortgageCap:100000
@@ -363,6 +363,9 @@ function calc(){
   const expense = Math.min(income*CONFIG.expenseRate, CONFIG.expenseCap);
   $('expense').value = Math.round(expense);
 
+  const ssf = Math.round(Math.min(num('salary')*CONFIG.ssfRate, CONFIG.ssfMonthlyCap)*12);
+  $('ssf').value = ssf;
+
   // allowances
   let a = CONFIG.personal;
   if($('spouse').checked) a += CONFIG.spouse;
@@ -378,7 +381,7 @@ function calc(){
   a += Math.min(num('retire'), CONFIG.retireCap);
   a += Math.min(num('esg'), Math.min(income*0.30, CONFIG.esgCap));
   a += Math.min(num('mortgage'), CONFIG.mortgageCap);
-  a += num('ssf');
+  a += ssf;
   a += num('stimulus');
 
   // donation capped at 10% of income after other deductions
